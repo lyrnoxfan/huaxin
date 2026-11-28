@@ -194,9 +194,9 @@ function resumeAudio(){
 function springTouch(e, dt){
   const Rr = 150 * S;
   if (pointer.active){
-    // 花串中点
-    const mx = e.ax + Math.sin(e.a) * e.h * 0.45 + e.ox;
-    const my = e.ay + e.h * 0.45 + e.oy;
+    // 花串中点（世界坐标与 drawRacemes 一致：x 用 -sin(a)，y 用 cos(a)）
+    const mx = e.ax - Math.sin(e.a) * e.h * 0.45 + e.ox;
+    const my = e.ay + Math.cos(e.a) * e.h * 0.45 + e.oy;
     const dx = mx - pointer.x, dy = my - pointer.y;
     const d2 = dx * dx + dy * dy;
     if (d2 < Rr * Rr){
@@ -215,8 +215,10 @@ function spawnPetal(){
   if (racemes.length === 0) return;
   const r = racemes[(rnd() * racemes.length) | 0];
   const t = R(0.2, 0.9);
+  // 与 drawRacemes 的绘制坐标保持一致：花串经 ctx.rotate(a) 后，局部点 (0, h*t)
+  // 的世界坐标为 (ax - sin(a)*h*t, ay + cos(a)*h*t)，此处 x 必须用 -sin 才不会左右错位。
   spawnPetalAt(
-    r.ax + Math.sin(r.a) * r.h * t + r.ox + R(-14, 14) * S,
+    r.ax - Math.sin(r.a) * r.h * t + r.ox + R(-14, 14) * S,
     r.ay + Math.cos(r.a) * r.h * t + r.oy, 0);
 }
 function spawnPetalAt(x, y, kick){
@@ -497,6 +499,7 @@ function spawnWalkers(){
       phase: R(0, TAU), stride: R(4.4, 5.4),
       state: 'walk', pauseT: 0, lookK: 0,
       tone: R(95, 125) | 0, looked: false,
+      stopOff: R(46, 80), // 驻足点距离树心的偏移，每个行人固定一次（不能每帧重随机）
     });
   }
 }
@@ -520,7 +523,7 @@ function updateWalkers(dt, now){
     const w = walkers[i];
     if (w.state === 'walk'){
       w.x += w.speed * dt;
-      const stopX = treeX0 + treeDW / 2 + (w.dir > 0 ? -R(46, 80) : R(46, 80));
+      const stopX = treeX0 + treeDW / 2 + (w.dir > 0 ? -w.stopOff : w.stopOff);
       if (!w.looked && ((w.dir > 0 && w.x >= stopX) || (w.dir < 0 && w.x <= stopX))){
         w.state = 'pause'; w.pauseT = R(4, 8); w.looked = true;
       }
